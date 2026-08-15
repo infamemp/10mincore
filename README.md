@@ -13,13 +13,14 @@ Interactive core-strengthening workout manual: 10 no-equipment exercises, guided
 - **Guided timer** with audio cues, optional voice announcements, and screen-wake-lock during the workout.
 - **Progress saved** in the browser (chosen level and completed exercises persist between visits).
 - **Fully responsive**: adapts to phone, tablet, and desktop.
-- **Zero external dependencies**: plain HTML, CSS, and JavaScript. No build step, no frameworks, works offline once loaded.
+- **Zero external dependencies**: plain HTML, CSS, and JavaScript. No build step, no frameworks, no CDN requests — fonts are self-hosted, works fully offline once loaded.
 - Built-in **save/print to PDF** button.
 
 ## Project structure
 
 ```
 ├── index.html          → full page (markup, styles, and logic)
+├── fonts/               → self-hosted Oswald and Barlow (OFL licensed, no external requests)
 ├── images/              → photos for the 10 exercises
 │   ├── 01-bicho-muerto.jpg
 │   ├── 02-plancha-lateral-rodillas.jpg
@@ -53,6 +54,10 @@ This is a fully static site: any static hosting works. Just upload `index.html` 
 Currently deployed at `https://minima.icu/10mincore/` via self-managed hosting.
 
 It can also be published for free with **GitHub Pages** from this same repository (Settings → Pages → Deploy from branch `main`), useful as a backup or for quick testing.
+
+## Fonts
+
+Oswald and Barlow, self-hosted under `fonts/` (subset: Latin, woff2). Both are licensed under the SIL Open Font License 1.1 — see https://openfontlicense.org.
 
 ## Source & credits
 
