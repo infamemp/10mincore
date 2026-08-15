@@ -68,8 +68,17 @@
   .ex.active{border-color:var(--effort);box-shadow:0 0 0 2px var(--effort),var(--shadow)}
   .ex.done .ex-photo{opacity:.72}
   /* image shown IN FULL, never cropped */
-  .ex-photo{position:relative;width:100%;height:0;padding-bottom:62%;background:#EDEFEA;border-bottom:1px solid var(--line)}
+  .ex-photo{position:relative;width:100%;height:0;padding-bottom:62%;background:#EDEFEA;border-bottom:1px solid var(--line);overflow:hidden}
   .ex-photo img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;object-position:center}
+  .ex-photo img.blurred{filter:blur(6px);transform:scale(1.08)}
+  .veil{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:rgba(20,26,28,.48);text-align:center;padding:10px}
+  .veil-label{font-family:var(--font-head);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+  .veil-label.rest{color:#7fd8d0}
+  .veil-label.prep{color:#e9d38a}
+  .veil-time{font-family:var(--font-head);color:#fff;font-weight:600;font-size:34px;line-height:1}
+  .veil-next{color:#d8dbd3;font-size:12.5px;margin-top:2px}
+  .swap-banner{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);background:rgba(20,26,28,.72);padding:10px 0;display:flex;align-items:center;justify-content:center;gap:10px}
+  .swap-banner span{font-family:var(--font-head);color:#fff;font-size:14px;text-transform:uppercase}
   .ex-body{padding:14px 15px 16px}
   .ex-head{display:flex;align-items:center;gap:11px;margin-bottom:6px}
   .ex-num{flex:none;font-family:var(--font-head);font-weight:600;font-size:17px;color:#fff;background:var(--ink);width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center}
@@ -125,7 +134,7 @@
   .pv-phase.work{color:#ffb38f}.pv-phase.rest{color:#7fd8d0}.pv-phase.prep{color:#e9d38a}
   .pv-row{display:flex;align-items:flex-start;gap:12px}
   .pv-meta{flex:1;min-width:0}
-  .pv-time{font-family:var(--font-head);font-weight:600;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+  .pv-time{font-family:var(--font-head);font-weight:600;font-size:42px;line-height:1;font-variant-numeric:tabular-nums}
   .pv-name{font-size:14px;color:#c7d3d1;margin-top:4px;line-height:1.3}
   .pv-next{font-size:11.5px;color:#7a8583;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pv-btns{display:flex;gap:8px;flex:none}
@@ -502,7 +511,7 @@ let seq=[],idx=0,left=PREP,timer=null,running=false,confirming=null,wake=null;
 
 function buildSeq(){
   const b=both();
-  seq=[{type:'prep',secs:PREP,label:'Preparación',name:'Acomódate para el ejercicio 1'}];
+  seq=[{type:'prep',secs:PREP,label:'Preparación',name:'Acomódate para el ejercicio 1',ex:0}];
   EX.forEach((e,i)=>{
     if(e.uni&&b){
       seq.push({type:'work',secs:WORK,label:'Trabaja',name:(i+1)+'. '+e.n+' · IZQUIERDA',ex:i});
@@ -519,6 +528,40 @@ function highlight(i){
   document.querySelectorAll('.ex.active').forEach(x=>x.classList.remove('active'));
   if(i!=null){const c=document.getElementById('ex'+i); if(c)c.classList.add('active');}
 }
+/* Rest/prep veil (blurred photo + label + countdown) and side-switch banner.
+   Only one card is ever "active", so a single overlay node is moved into
+   whichever card needs it, instead of duplicating markup in every card. */
+const veilEl=document.createElement('div'); veilEl.className='veil';
+veilEl.innerHTML='<div class="veil-label"></div><div class="veil-time"></div><div class="veil-next"></div>';
+const veilLabelEl=veilEl.querySelector('.veil-label'), veilTimeEl=veilEl.querySelector('.veil-time'), veilNextEl=veilEl.querySelector('.veil-next');
+const swapEl=document.createElement('div'); swapEl.className='swap-banner';
+swapEl.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" width="18" height="18"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><span>Cambia de lado</span>';
+let veiledImg=null;
+function clearOverlays(){
+  if(veilEl.parentNode) veilEl.parentNode.removeChild(veilEl);
+  if(swapEl.parentNode) swapEl.parentNode.removeChild(swapEl);
+  if(veiledImg){ veiledImg.classList.remove('blurred'); veiledImg=null; }
+}
+function showVeil(exIndex,label,cls,timeText,nextText){
+  const card=document.getElementById('ex'+exIndex); if(!card) return;
+  const photo=card.querySelector('.ex-photo'); if(!photo) return;
+  if(swapEl.parentNode) swapEl.parentNode.removeChild(swapEl);
+  const img=photo.querySelector('img');
+  if(veiledImg&&veiledImg!==img) veiledImg.classList.remove('blurred');
+  img.classList.add('blurred'); veiledImg=img;
+  veilLabelEl.textContent=label;
+  veilLabelEl.className='veil-label '+cls;
+  veilTimeEl.textContent=timeText;
+  veilNextEl.textContent=nextText;
+  photo.appendChild(veilEl);
+}
+function showSwap(exIndex){
+  const card=document.getElementById('ex'+exIndex); if(!card) return;
+  const photo=card.querySelector('.ex-photo'); if(!photo) return;
+  if(veilEl.parentNode) veilEl.parentNode.removeChild(veilEl);
+  if(veiledImg){ veiledImg.classList.remove('blurred'); veiledImg=null; }
+  photo.appendChild(swapEl);
+}
 function paint(){
   const s=seq[idx]; if(!s)return;
   pv.time.textContent=fmt(Math.max(left,0));
@@ -533,6 +576,15 @@ function paint(){
   if(hi!=null){
     const c=document.getElementById('ex'+hi);
     if(c&&Math.abs(c.getBoundingClientRect().top)>240) c.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  if(s.type==='rest'&&hi!=null){
+    showVeil(hi,'Descansa','rest',fmt(Math.max(left,0)),'Siguiente: '+EX[hi].n);
+  }else if(s.type==='prep'&&hi!=null){
+    showVeil(hi,'Prepárate','prep',fmt(Math.max(left,0)),'Primer ejercicio: '+EX[hi].n);
+  }else if(s.type==='switch'&&hi!=null){
+    showSwap(hi);
+  }else{
+    clearOverlays();
   }
 }
 function tick(){
@@ -568,13 +620,13 @@ function reset(){
   seq=[];idx=0;left=PREP;pv.go.textContent='Empezar'; playerEl.classList.remove('started');
   pv.time.textContent=fmt(PREP);pv.phase.textContent='Listo para empezar';pv.phase.className='pv-phase prep';
   pv.name.textContent='Toca “Empezar”';pv.next.textContent='Preparación '+PREP+' s → Ejercicio 1';
-  pv.bar.style.width='0';highlight(null);
+  pv.bar.style.width='0';highlight(null);clearOverlays();
 }
 function finish(){
   running=false;keepAwake(false);clearInterval(timer);seq=[];
   pv.time.textContent='0:00';pv.phase.textContent='¡Terminaste!';pv.phase.className='pv-phase rest';
   pv.name.textContent='Rutina completada 💪';pv.next.textContent='Estira 2–3 min para cerrar';
-  pv.bar.style.width='100%';pv.go.textContent='Empezar';highlight(null); playerEl.classList.remove('started');
+  pv.bar.style.width='100%';pv.go.textContent='Empezar';highlight(null);clearOverlays(); playerEl.classList.remove('started');
   beep(990,.18,.22);setTimeout(()=>beep(1240,.22,.22),200);say('Terminaste. Buen trabajo.');
 }
 /* Previous/next: step one exercise at a time, always landing on the rest
@@ -585,7 +637,18 @@ function gotoStep(delta){
   if(!seq.length){buildSeq();idx=0;left=seq[0].secs;}
   const positions=workPositions();
   if(!positions.length) return;
-  let curWork=(seq[idx]&&seq[idx].type==='work')?idx:-1;
+  const onWork=seq[idx]&&seq[idx].type==='work';
+  if(delta>0&&!onWork){
+    /* Already waiting on a rest/switch/prep for the upcoming exercise:
+       "next" jumps straight into it instead of skipping past it. */
+    let pendingWork=-1;
+    for(let j=idx;j<seq.length;j++){ if(seq[j].type==='work'){pendingWork=j;break;} }
+    if(pendingWork<0) pendingWork=positions[positions.length-1];
+    idx=pendingWork; left=seq[idx].secs; paint();
+    if(running){ clearInterval(timer); timer=setInterval(tick,1000); }
+    return;
+  }
+  let curWork=onWork?idx:-1;
   if(curWork<0){ for(let j=idx;j<seq.length;j++){ if(seq[j].type==='work'){curWork=j;break;} } }
   if(curWork<0) curWork=positions[positions.length-1];
   let curPos=positions.indexOf(curWork); if(curPos<0) curPos=0;
@@ -602,11 +665,11 @@ document.getElementById('pvNextBtn').onclick=()=>gotoStep(1);
 /* Reset with confirmation (two taps, no popup dialog) */
 function clearConfirm(){
   if(confirming){clearTimeout(confirming);confirming=null;}
-  pv.reset.textContent='↺'; pv.reset.classList.remove('warnstate');
+  pv.reset.textContent='↺'; pv.reset.classList.remove('warnstate'); pv.reset.setAttribute('aria-label','Reiniciar');
 }
 pv.reset.onclick=()=>{
   if(!confirming){
-    pv.reset.textContent='¿Reiniciar?'; pv.reset.classList.add('warnstate');
+    pv.reset.textContent='✓'; pv.reset.classList.add('warnstate'); pv.reset.setAttribute('aria-label','Confirmar reinicio');
     confirming=setTimeout(clearConfirm,4000);
     return;
   }

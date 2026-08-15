@@ -55,6 +55,10 @@ Currently deployed at `https://minima.icu/10mincore/` via self-managed hosting.
 
 It can also be published for free with **GitHub Pages** from this same repository (Settings → Pages → Deploy from branch `main`), useful as a backup or for quick testing.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for a version history of this project.
+
 ## Fonts
 
 Oswald and Barlow, self-hosted under `fonts/` (subset: Latin, woff2). Both are licensed under the SIL Open Font License 1.1 — see https://openfontlicense.org.
